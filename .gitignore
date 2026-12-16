@@ -1,3 +1,4 @@
 .hallmark/shots/
 dist/
 node_modules/
+studio/videos/out/

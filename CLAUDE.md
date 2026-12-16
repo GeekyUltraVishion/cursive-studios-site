@@ -56,6 +56,8 @@ Static site, no build step or package.json. Pages: `index.html` (homepage) and f
 - `content/`: `videos/`, `images/`, `data.json` (see `content/README.md`). Entries with `"placeholder": true` are Wikimedia stand-ins shown in greyscale. The owner does not want photographer names in the footer, so the footer only shows an "Image credits" link (while stand-ins are on that page) to `credits.html`, which lists them from the data files. Most are CC BY/BY-SA, so keep that page while any stand-in remains.
 - Hallmark design: Midnight layout in black and white by the owner's request (near-black ground, white ink, white primary button; only the logo and status colours have hue), build log in `.hallmark/log.json`.
 
+- `studio/videos/`: not part of the site (skipped by `build-dist.mjs` and `.vercelignore`). Video templates for client work: `calm.html` and `bold.html` draw a 12 s 1080x1920 product video (Three.js bottle plus HTML type) from a `BRAND` block at the top of each; `window.renderFrame(t)` is deterministic. `node studio/videos/render.mjs <name> [--keys] [--gpu]` renders key frames or an MP4 into `studio/videos/out/` (git-ignored). Samples for the made-up brand "Saltmeadow" in `samples/`. See `studio/videos/README.md`.
+
 Run locally (the JSON fetch needs http, not `file://`):
 
 ```bash

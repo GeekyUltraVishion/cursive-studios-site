@@ -1,0 +1,212 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>Video template: calm</title>
+<style>
+  @font-face { font-family: "Mona Sans"; font-weight: 300 500; font-stretch: 100% 125%; src: url("/fonts/mona-sans-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Geist"; font-weight: 400 500; src: url("/fonts/geist-latin.woff2") format("woff2"); }
+  :root { --ink: #fff3e4; --ink-2: #f6d9bd; --deep: #3a140a; --mid: #a63d1c; --glow: #f4a259; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  .stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Geist", sans-serif; color: var(--ink); }
+  .bg { position: absolute; inset: 0; background:
+      radial-gradient(1200px 900px at 50% 52%, #e0703a 0%, #a63d1c 38%, #5a1d0c 70%, #2a0d05 100%); }
+  .sweep { position: absolute; inset: -20%; background: linear-gradient(105deg, transparent 40%, rgba(255,226,190,0.22) 50%, transparent 60%); }
+  canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+  .t { position: absolute; left: 0; right: 0; text-align: center; will-change: transform, opacity; }
+  .display { font-family: "Mona Sans", sans-serif; font-stretch: 125%; font-weight: 300; letter-spacing: -0.02em; line-height: 1.02; }
+  .line { display: block; overflow: hidden; padding-bottom: 0.08em; }
+  .line > span { display: inline-block; }
+  #h1 { top: 150px; font-size: 124px; }
+  #name { top: 1560px; font-size: 104px; }
+  #sub { top: 1705px; font-size: 44px; color: var(--ink-2); }
+  .feats { position: absolute; left: 540px; top: 700px; width: 500px; }
+  .feat { margin-bottom: 70px; }
+  .feat b { display: block; font-family: "Mona Sans", sans-serif; font-stretch: 115%; font-weight: 400; font-size: 58px; letter-spacing: -0.01em; }
+  .feat i { display: block; font-style: normal; font-size: 32px; color: var(--ink-2); margin-top: 10px; }
+  .feat .rule { height: 3px; background: var(--ink); margin-bottom: 26px; transform-origin: left; }
+  #brand { top: 1370px; font-size: 136px; font-weight: 400; }
+  #tag { top: 1540px; font-size: 46px; color: var(--ink-2); }
+  #cta { position: absolute; left: 50%; top: 1660px; transform: translateX(-50%); padding: 26px 64px; border-radius: 999px; background: var(--ink); color: var(--deep); font-size: 40px; font-weight: 500; }
+  .fade { position: absolute; inset: 0; background: #000; pointer-events: none; }
+</style></head>
+<body>
+<div class="stage">
+  <div class="bg"></div>
+  <div class="sweep" id="sweep"></div>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <div class="t display" id="h1"><span class="line"><span>Meet your</span></span><span class="line"><span>morning glow.</span></span></div>
+  <div class="t display" id="name"><span class="line"><span>Vitamin C Serum</span></span></div>
+  <div class="t" id="sub">with hyaluronic acid · 30 ml</div>
+  <div class="feats" id="feats">
+    <div class="feat"><div class="rule"></div><b>Lightweight</b><i>Sinks in, never sticky</i></div>
+    <div class="feat"><div class="rule"></div><b>Every day</b><i>Morning and night</i></div>
+    <div class="feat"><div class="rule"></div><b>Fragrance-free</b><i>Kind to sensitive skin</i></div>
+  </div>
+  <div class="t display" id="brand"><span class="line"><span>Saltmeadow</span></span></div>
+  <div class="t" id="tag">Your glow, bottled.</div>
+  <div id="cta">Shop now</div>
+  <div class="fade" id="fade"></div>
+</div>
+<script type="module">
+import * as THREE from '/js/vendor/three.module.min.js';
+
+// ── Change these for each client ─────────────────────────────────────────────
+const BRAND = {
+  name: 'Saltmeadow',                       // on the label and the end card
+  product: 'Vitamin C Serum',               // big title in the middle, and on the label
+  detail: 'with hyaluronic acid',           // small line under the title, and on the label
+  size: '30 ml',
+  headline: ['Meet your', 'morning glow.'], // opening words, one entry per line
+  features: [['Lightweight', 'Sinks in, never sticky'], ['Every day', 'Morning and night'], ['Fragrance-free', 'Kind to sensitive skin']],
+  tagline: 'Your glow, bottled.',
+  cta: 'Shop now',
+  glass: 0x8a3a0c, label: '#f7ead8', labelInk: '#3a140a', labelAccent: '#a63d1c', // bottle colours
+  // background and text colours are the CSS variables at the top of this file
+};
+// ─────────────────────────────────────────────────────────────────────────────
+const fill = (id, lines) => { document.getElementById(id).innerHTML = lines.map((l) => `<span class="line"><span>${l}</span></span>`).join(''); };
+fill('h1', BRAND.headline); fill('name', [BRAND.product]); fill('brand', [BRAND.name]);
+document.getElementById('sub').textContent = `${BRAND.detail} · ${BRAND.size}`;
+document.getElementById('tag').textContent = BRAND.tagline;
+document.getElementById('cta').textContent = BRAND.cta;
+document.getElementById('feats').innerHTML = BRAND.features.map(([b, i]) => `<div class="feat"><div class="rule"></div><b>${b}</b><i>${i}</i></div>`).join('');
+await document.fonts.load('300 100px "Mona Sans"'); await document.fonts.load('400 100px "Mona Sans"'); await document.fonts.load('400 40px "Geist"'); await document.fonts.load('500 40px "Geist"');
+
+const W = 1080, H = 1920;
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(26, W / H, 0.1, 100);
+
+// studio reflections: warm soft boxes baked into an environment map
+{
+  const room = new THREE.Scene();
+  room.add(new THREE.Mesh(new THREE.BoxGeometry(20, 14, 20), new THREE.MeshBasicMaterial({ color: 0x2a0d05, side: THREE.BackSide })));
+  const panel = (w, h, c, p, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.material.color.set(c).multiplyScalar(p); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m); };
+  panel(2, 10, 0xfff1e0, 6, -7, 1, 4);
+  panel(1.4, 9, 0xffc48a, 5, 7, 0, 3);
+  panel(12, 1.5, 0xffffff, 4, 0, 6, 2);
+  panel(10, 6, 0xe0703a, 0.8, 0, 0, 9);
+  panel(6, 4, 0xa63d1c, 0.6, 0, -5, 0);
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(room, 0.03).texture;
+}
+
+// label artwork
+function labelTex() {
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 900;
+  const g = c.getContext('2d');
+  g.fillStyle = BRAND.label; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = BRAND.labelInk; g.textAlign = 'center';
+  g.font = '400 150px "Mona Sans"'; g.fillText(BRAND.name, 1024, 340);
+  g.fillStyle = BRAND.labelAccent; g.fillRect(824, 410, 400, 6);
+  g.fillStyle = BRAND.labelInk; g.font = '400 92px "Geist"'; g.fillText(BRAND.product, 1024, 560);
+  g.font = '400 60px "Geist"'; g.fillText(BRAND.detail, 1024, 670);
+  g.font = '400 52px "Geist"'; g.fillText(BRAND.size, 1024, 800);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+// the bottle: amber glass, cream label, gold collar, black dropper bulb
+const product = new THREE.Group();
+{
+  const seg = 128;
+  const prof = [[0, -1.4], [0.66, -1.4], [0.74, -1.32], [0.76, -1.1], [0.76, 0.6], [0.72, 0.82], [0.56, 0.98], [0.3, 1.08], [0.28, 1.18], [0, 1.18]].map(([x, y]) => new THREE.Vector2(x, y));
+  const glass = new THREE.Mesh(new THREE.LatheGeometry(prof, seg), new THREE.MeshPhysicalMaterial({ color: BRAND.glass, roughness: 0.06, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.6 }));
+  const label = new THREE.Mesh(new THREE.CylinderGeometry(0.765, 0.765, 1.3, seg, 1, true, -Math.PI * 0.62, Math.PI * 1.24), new THREE.MeshStandardMaterial({ map: labelTex(), roughness: 0.55 }));
+  label.position.y = -0.3;
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.42, seg), new THREE.MeshStandardMaterial({ color: 0xd9a35b, metalness: 1, roughness: 0.18 }));
+  collar.position.y = 1.36;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.03, 16, seg), collar.material); ring.rotation.x = Math.PI / 2; ring.position.y = 1.57;
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 2.4, 1), new THREE.MeshPhysicalMaterial({ color: 0x1a0d08, roughness: 0.35, clearcoat: 0.6 }));
+  bulb.position.y = 1.57;
+  product.add(glass, label, collar, ring, bulb);
+}
+scene.add(product);
+scene.add(new THREE.HemisphereLight(0xffe6cc, 0x3a140a, 0.6));
+const key = new THREE.DirectionalLight(0xfff0e0, 2.4); key.position.set(-3, 4, 5); scene.add(key);
+const rim = new THREE.DirectionalLight(0xffb070, 3.2); rim.position.set(4, 3, -4); scene.add(rim);
+
+// glowing motes drifting around the bottle
+const MOTES = 140, mrand = Array.from({ length: MOTES }, () => [Math.random(), Math.random(), Math.random(), Math.random()]);
+const moteGeo = new THREE.BufferGeometry(); moteGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MOTES * 3), 3));
+const moteMat = new THREE.PointsMaterial({ color: 0xffd59a, size: 0.09, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
+  map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })() });
+const motes = new THREE.Points(moteGeo, moteMat); scene.add(motes);
+
+// helpers
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const easeOut = (x) => 1 - Math.pow(1 - x, 4);
+const easeInOut = (x) => x < 0.5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2;
+const easeBack = (x) => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const lerp = (a, b, k) => a + (b - a) * k;
+const $ = (id) => document.getElementById(id);
+const lines = (el) => [...el.querySelectorAll('.line > span')];
+// lines rise in from below their mask, one after another; and leave upward
+function textIn(el, t, a, b, out = Infinity, outEnd = Infinity) {
+  const ls = lines(el);
+  if (ls.length) ls.forEach((s, i) => { const k = easeOut(prog(t, a + i * 0.12, a + i * 0.12 + (b - a))); const o = easeInOut(prog(t, out + i * 0.06, outEnd + i * 0.06)); s.style.transform = `translateY(${(1 - k) * 110 - o * 110}%)`; });
+  else { const k = easeOut(prog(t, a, b)), o = easeInOut(prog(t, out, outEnd)); el.style.opacity = k * (1 - o); el.style.transform = `translateY(${(1 - k) * 40 - o * 30}px)`; }
+  el.style.visibility = t < a || t > outEnd + 0.4 ? 'hidden' : 'visible';
+}
+
+const DUR = 12;
+window.DUR = DUR;
+window.renderFrame = (t) => {
+  // background fade-in from black, and a light sweep at 0.3s and 9.6s
+  $('fade').style.opacity = 1 - easeOut(prog(t, 0, 0.8));
+  const sw = (s) => lerp(-60, 60, easeInOut(prog(t, s, s + 1.1)));
+  $('sweep').style.transform = `translateX(${t < 5 ? sw(0.3) : sw(9.6)}%)`;
+
+  // bottle path
+  let x = 0, y = 0, z = 0, s = 1, ry = 0.35, rx = 0.08;
+  const rise = easeOut(prog(t, 0.2, 1.8));
+  y = lerp(-5.5, -0.75, rise); ry = lerp(Math.PI * 3, 0.35, rise);
+  // act 2: push in to the label
+  const push = easeInOut(prog(t, 2.8, 3.6)), back = easeInOut(prog(t, 5.3, 6.0));
+  s = lerp(1, 1.35, push * (1 - back)); y += lerp(0, 1.0, push * (1 - back));
+  ry += Math.sin(t * 0.9) * 0.15 * push * (1 - back);
+  // act 3: step to the left, features on the right
+  const left = easeInOut(prog(t, 5.3, 6.0)), centre = easeInOut(prog(t, 8.6, 9.3));
+  x = lerp(0, -0.98, left * (1 - centre)); s *= lerp(1, 0.86, left * (1 - centre)); y += lerp(0, 0.55, left * (1 - centre)); ry += lerp(0, 0.25, left * (1 - centre)) + Math.PI * 2 * easeInOut(prog(t, 5.3, 6.2));
+  // act 4: end card, bottle up and a touch smaller, one last turn
+  const end = easeInOut(prog(t, 8.6, 9.4));
+  y += lerp(0, 1.15, end); s *= lerp(1, 0.86, end); ry += Math.PI * 2 * end;
+  // gentle float throughout
+  y += Math.sin(t * 1.6) * 0.04; rx += Math.sin(t * 1.1) * 0.03;
+  product.position.set(x, y, z); product.scale.setScalar(s); product.rotation.set(rx, ry, Math.sin(t * 0.8) * 0.02);
+
+  camera.position.set(0, 0.2, 13.5); camera.lookAt(0, 0.2, 0);
+  scene.environmentRotation.y = t * 0.25;
+
+  // motes
+  const pos = moteGeo.attributes.position.array;
+  mrand.forEach(([a, b, c, d], i) => {
+    const ang = a * Math.PI * 2 + t * (0.15 + b * 0.25), r = 1.3 + c * 2.4;
+    pos[i * 3] = Math.cos(ang) * r + x * 0.5; pos[i * 3 + 1] = lerp(-3.5, 4.5, (d + t * 0.03 * (0.5 + b)) % 1); pos[i * 3 + 2] = Math.sin(ang) * r - 1;
+  });
+  moteGeo.attributes.position.needsUpdate = true;
+  moteMat.opacity = 0.85 * easeOut(prog(t, 1.2, 2.4));
+
+  // words
+  textIn($('h1'), t, 0.7, 1.4, 2.6, 3.1);
+  textIn($('name'), t, 3.2, 3.9, 5.1, 5.5);
+  textIn($('sub'), t, 3.6, 4.2, 5.0, 5.4);
+  const feats = [...$('feats').children];
+  feats.forEach((f, i) => {
+    const a = 6.0 + i * 0.55, k = easeOut(prog(t, a, a + 0.6)), o = easeInOut(prog(t, 8.3, 8.7));
+    f.style.opacity = k * (1 - o); f.style.transform = `translateX(${(1 - k) * 60 - o * 40}px)`;
+    f.querySelector('.rule').style.transform = `scaleX(${easeOut(prog(t, a - 0.1, a + 0.5))})`;
+  });
+  textIn($('brand'), t, 9.4, 10.1);
+  textIn($('tag'), t, 9.9, 10.5);
+  const c = easeBack(prog(t, 10.3, 10.9));
+  $('cta').style.opacity = clamp(c); $('cta').style.transform = `translateX(-50%) scale(${lerp(0.6, 1, c)})`;
+  $('fade').style.opacity = Math.max(+$('fade').style.opacity, easeInOut(prog(t, 11.6, 12)) * 0);
+
+  renderer.render(scene, camera);
+};
+window.renderFrame(0);
+window.ready = true;
+</script>
+</body></html>
